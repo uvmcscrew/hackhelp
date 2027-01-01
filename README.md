@@ -9,14 +9,17 @@ HackHelp is a portal created to simplify team management, GitHub permission hand
 This is a bun workspace monorepo:
 
 - `apps/hackhelp` — the SvelteKit application
+- `apps/worker` — the BullMQ worker that processes queued jobs (e.g. sending emails)
+- `apps/hackbot` — the Discord bot
 - `packages/db` (`@hackhelp/db`) — drizzle schema, client, and migrations
 - `packages/auth` (`@hackhelp/auth`) — the better-auth server config and access control
 - `packages/emails` (`@hackhelp/emails`) — react-email templates and the SMTP sender
+- `packages/queue` (`@hackhelp/queue`) — typed job definitions and dispatching over Redis
 
-Scripts are wrapped at the repo root (`bun dev`, `bun db:gen`, `bun email:dev`,
-`bun auth:generate`, ...) and delegate into the owning package. Environment
-variables live in the root `.env` (see `.env.example`). Run `bun install` at
-the repo root after cloning.
+Run a workspace's scripts from the repo root with
+`bun run --filter <workspace> <script>`, e.g. `bun run --filter hackhelp dev`.
+The root itself only defines `db:start`, `auth:generate`, `format`, `lint` and
+`lint:fix`.
 
 ## Auth database schema
 
@@ -30,17 +33,36 @@ providers), regenerate the drizzle tables: see
 
 - [Bun](https://bun.sh)
 - A PostgreSQL database
+- A Redis server (6.2 or newer)
+- An SMTP server
 - Github App Credentials
 
-#### Dev Database with Docker
+#### Dev Services with Docker
 
-This project requires a vanilla (i.e. unmodified) PostgreSQL database. If you have [Docker Compose](https://docs.docker.com/compose/) (or the ability to use compose files with Podman/Orbstack/etc), you can use the compose file in this repo to spin up a development database for yourself.
+This project requires a vanilla (i.e. unmodified) PostgreSQL database. If you have [Docker Compose](https://docs.docker.com/compose/) (or the ability to use compose files with Podman/Orbstack/etc), you can use the compose file in this repo to spin up everything you need for development:
+
+```sh
+bun run db:start
+```
+
+| Service             | Address           |
+| ------------------- | ----------------- |
+| PostgreSQL          | `localhost:32700` |
+| Redis               | `localhost:32701` |
+| Mailpit (test SMTP) | `localhost:32725` |
 
 The connection string with the credentials as set in the repo is `postgres://cscrew:database@localhost:32700/hackhelp`
 
 #### Set up environment variables
 
-See `.env.example` for all required environment variables
+Environment variables live in a single `.env` at the repo root. Bun and Vite only look for `.env` in the app's own directory, so link it into the web app:
+
+```sh
+cp .env.example .env
+ln -s ../../.env apps/hackhelp/.env
+```
+
+Then fill in the blank values. The Discord bot has its own env file; see [apps/hackbot/README.md](./apps/hackbot/README.md).
 
 #### GitHub App Credentials
 
@@ -72,16 +94,24 @@ bun install
 #### Run database migrations
 
 ```sh
-bun db:migrate
+bun run --filter @hackhelp/db db:migrate
 ```
 
 #### Run the development server
 
 ```sh
-bun dev
+bun run --filter hackhelp dev
 ```
 
 then visit http://localhost:5173
+
+#### Run the worker
+
+Login emails are sent by the worker, so run it alongside the web app:
+
+```sh
+bun --env-file=.env run --filter worker dev
+```
 
 #### Analyze bundle size
 

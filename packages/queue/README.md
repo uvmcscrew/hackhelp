@@ -10,13 +10,13 @@ the worker.
 ## Prerequisites
 
 This package **never reads environment variables itself** — every app supplies
-its Redis URL explicitly through its own env system (`$env/static/private` in
+its Redis URL explicitly through its own env system (`$app/env/private` in
 SvelteKit, `process.env` under Bun, a config service, whatever). Configure the
 producer side **once at startup**:
 
 ```ts
-// SvelteKit, e.g. src/hooks.server.ts
-import { REDIS_URL } from '$env/static/private';
+// SvelteKit, see apps/hackhelp/src/lib/email/index.ts
+import { REDIS_URL } from '$app/env/private';
 import { buildConnection, configureQueue } from '@hackhelp/queue';
 
 configureQueue({ connection: buildConnection(REDIS_URL) });
@@ -157,7 +157,7 @@ worker span simply becomes a root span; it is still recorded.
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { BullMQOtel } from 'bullmq-otel';
-import { REDIS_URL } from '$env/static/private';
+import { REDIS_URL } from '$app/env/private';
 
 new NodeSDK({ traceExporter: new OTLPTraceExporter() }).start();
 configureQueue({
@@ -173,7 +173,7 @@ configureQueue({
   dispatch without pulling in worker code. Execution context lives in
   `apps/worker`.
 - Redis >= 6.2 required by BullMQ v6. Locally: `redis://localhost:32701`
-  (see `compose.yml` once the redis service is added there).
+  (the `redis` service in `compose.yml`).
 - BullMQ v6 gotchas: repeatable jobs are replaced by Job Schedulers
   (`queue.upsertJobScheduler`), and `debounce` is replaced by the
   `deduplication` dispatch option.

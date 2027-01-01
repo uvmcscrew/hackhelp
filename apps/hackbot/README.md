@@ -123,7 +123,7 @@ Goal: when someone uses a slash command, the bot should know which HackHelp acco
 
 **No schema changes are required.** Better Auth's `account` table already stores linked OAuth identities (`providerId` + `accountId`). The plan:
 
-1. Add Discord as an OAuth provider in `@hackhelp/auth` (via `socialProviders` or the `genericOAuth` plugin, alongside GitHub/UVM NetID/MLH). Create an OAuth2 client in the Developer Portal with a redirect URI pointing at the main app.
+1. Add Discord as an OAuth provider in `@hackhelp/auth` (via `socialProviders` or the `genericOAuth` plugin, alongside GitHub/UVM NetID). Create an OAuth2 client in the Developer Portal with a redirect URI pointing at the main app.
 2. Users link their Discord account by signing in with Discord on the HackHelp web app. This writes a row: `account { providerId: 'discord', accountId: '<discord user id>', userId }`.
 3. The bot resolves the invoking Discord user to a HackHelp user:
 
